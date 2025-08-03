@@ -22,9 +22,59 @@
 
 #include "types.h"
 
+/* Stats structure */
+struct stats {
+	/* Size */
+	u32 size;
+
+	/* Date and time */
+	u16 date;
+	u16 time;
+
+	/* Attributes */
+	u8 attrib;
+
+	/* Padding */
+	u8 pad[3];
+};
+
+/* File stats structure */
+struct fstats {
+	/* Length and position */
+	u32 length;
+	u32 pos;
+};
+
+/* Access Modes */
+#define FA_READ 0x01
+
+/* Constants */
+#define FAT_MAXPATH	256
+
+/* Attributes */
+#define	AM_RDO	0x01	/* Read only */
+#define	AM_HID	0x02	/* Hidden */
+#define	AM_SYS	0x04	/* System */
+#define	AM_VOL	0x08	/* Volume label */
+#define AM_LFN	0x0F	/* LFN entry */
+#define AM_DIR	0x10	/* Directory */
+#define AM_ARC	0x20	/* Archive */
+#define AM_MASK	0x3F	/* Mask of defined bits */
+
 
 /* Prototypes */
+s32 FAT_Init();
+s32 FAT_Open(const char *path, u32 mode);
+s32 FAT_CreateDir(const char *dirpath);
+s32 FAT_CreateFile(const char *filepath);
+s32 FAT_ReadDir(const char *dirpath, void *outbuf, u32 *entries);
+s32 FAT_Delete(const char *path);
+s32 FAT_DeleteDir(const char *dirpath);
+s32 FAT_Rename(const char *oldpath, const char *newpath);
+s32 FAT_GetStats(const char *path, struct stats *stats);
+s32 FAT_GetUsage(const char *path, u32 *blocks, u32 *inodes);
+s32 FAT_GetFileStats(s32 fd, struct fstats *stats);
 s32 FAT_Mount(u32 device, u32 partition);
-s32 FAT_GetPartition(u32 device, u32 *partition);
+s32 FAT_GetPartition(u32 device, u32* partition);
 
 #endif

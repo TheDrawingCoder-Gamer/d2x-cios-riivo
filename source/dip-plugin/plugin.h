@@ -112,7 +112,10 @@ typedef struct {
 
 /* Prototypes */
 s32 DI_EmulateIoctl(ioctl *buffer, s32 fd);
+s32 DI_EmulateIoctlv(ipcmessage* message);
 s32 DI_EmulateCmd(u32 *inbuf, u32 *outbuf, u32 size);
 void DI_EmulateInitDrive(void);
+
+s32 DI_HandleLowRead(u32* inbuf, u32* outbuf, u32 size);
 
 #endif

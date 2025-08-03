@@ -40,5 +40,9 @@
 #define IOCTL_ISFS_SETMODE		100
 #define IOCTL_ISFS_GETMODE		101
 
+// EMUNAND, redirect directory
+#define IOCTL_ISFS_EMU_REDIRECT_DIR      102
+#define IOCTL_ISFS_EMU_DLC_DIR 103
+
 #endif
 

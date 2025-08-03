@@ -30,6 +30,9 @@
 #define IOCTL_DI_COVER_STATUS		0x88
 #define IOCTL_DI_COVER_SET		0x89
 #define IOCTL_DI_RESET			0x8A
+// ioctlv
+#define IOCTL_DI_OPEN_PARTITION 0x8B
+#define IOCTL_DI_CLOSE_PARTITION 0x8C
 #define IOCTL_DI_UNENCREAD		0x8D
 #define IOCTL_DI_STATUS_REG		0x95
 #define IOCTL_DI_REPORT_KEY		0xA4
@@ -42,6 +45,24 @@
 #define IOCTL_DI_REQERROR 		0xE0
 #define IOCTL_DI_STOP_MOTOR		0xE3
 #define IOCTL_DI_AUDIO_CONFIG		0xE4
+
+
+/* Riiv IOCTL Commands */
+
+#define IOCTL_DI_ADD_FILE 0xC1
+#define IOCTL_DI_ADD_PATCH 0xC2
+#define IOCTL_DI_ADD_SHIFT 0xC3
+// clusters arent real they cant hurt u
+// #define IOCTL_DI_SET_CLUSTERS 0xC4
+// ioctlv
+// TODO: can't mount more than 1 device, so your patches must live on same storage device as the WBFS
+// #define IOCTL_DI_RVL_DEVICE_SET 0xC5
+// ioctlv
+#define IOCTL_DI_ADD_EMU 0xC6
+// file provider unneeded because rest of d2x cios handles it
+#define IOCTL_DI_SHIFT_BASE_SET 0xC8
+#define IOCTL_DI_DLC_DIR 0xCA
+
 
 /* Custom IOCTL commands */
 #define IOCTL_DI_OFFSET_SET		0xF0

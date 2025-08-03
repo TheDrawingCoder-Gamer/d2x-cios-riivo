@@ -32,6 +32,8 @@
 #include "wbfs.h"
 #include "frag.h"
 #include "string.h"
+#include "riiv_patches.h"
+#include "mem.h"
 
 
 /* Global config */
@@ -289,20 +291,7 @@ s32 DI_EmulateCmd(u32 *inbuf, u32 *outbuf, u32 size)
 		break;
 	}
 
-	/** Encrypted disc read **/
-	case IOCTL_DI_LOW_READ: {
-		/* Crypted read */
-		if (DI_ChkMode(MODE_CRYPT)) {
-			u32 len    = inbuf[1];
-			u32 offset = inbuf[2];
 
-			/* Do unencrypted read */
-			ret = __DI_ReadUnencrypted(outbuf, len, offset);
-		} else
-			ret = DI_HandleCmd(inbuf, outbuf, size);
-
-		break;
-	}
 
 	/** Unencrypted disc read **/
 	case IOCTL_DI_UNENCREAD:
@@ -351,8 +340,15 @@ s32 DI_EmulateCmd(u32 *inbuf, u32 *outbuf, u32 size)
 
 	/** Seek disc **/
 	case IOCTL_DI_SEEK: {
+		u64 offset = (u64)inbuf[1] << 2;
+		DI_Printf("IOCTL: Seek(0x%08x%08x);\n", (u32)(offset >> 32), (u32)offset);
+		if (offset > shift_base) {
+			ret = 1;
+			break;
+		}
 		/* Check modes */
 		res = DI_ChkMode(MODE_DVDROM | MODE_EMUL);
+
 
 		/* Seek disc */
 		if (!res)
@@ -660,6 +656,51 @@ s32 DI_EmulateCmd(u32 *inbuf, u32 *outbuf, u32 size)
 		break;
 	}
 
+	case IOCTL_DI_ADD_SHIFT: {
+		u32 len = inbuf[0];
+		u64 originaloffset = ((u64)inbuf[1] << 32) | inbuf[2];
+		u64 newoffset = ((u64)inbuf[3] << 32) | inbuf[4];
+		DI_Printf("IOCTL: AddShift(0x%08x, 0x%08x%08x, 0x%08x%08x);\n", len, (u32)(originaloffset >> 32), (u32)originaloffset, (u32)(newoffset >> 32), (u32)newoffset);
+
+
+		struct shift shift;
+		shift.offset.length = len;
+		shift.original_offset = originaloffset >> 2;
+		shift.offset.offset = newoffset >> 2;
+
+		ret = add_patch(PATCHTYPE_SHIFT, &shift);
+
+		break;
+	}
+
+	case IOCTL_DI_ADD_PATCH: {
+		s32 id = inbuf[0];
+
+		u64 offset = ((u64)inbuf[2] << 32) | inbuf[3];
+		u32 length = inbuf[4];
+		patch_partition = current_partition;
+
+		if (id < 0) {
+			ret = -1;
+			break;
+		}
+
+		struct patch patch;
+		patch.file = id;
+
+		patch.offset.offset = offset >> 2;
+		patch.offset.length = length;
+
+		ret = add_patch(PATCHTYPE_PATCH, &patch);
+		break;
+	}
+
+	case IOCTL_DI_SHIFT_BASE_SET: {
+		shift_base = ((u64)inbuf[0] << 32) | inbuf[1];
+		break;
+	}
+
+
 	default:
 		handle_cmd:
 
@@ -692,6 +733,13 @@ s32 DI_EmulateIoctl(ioctl *buffer, s32 fd)
 		/* Wait for cover close */
 		if (!res)
 			ret = DI_HandleIoctl(buffer, fd);
+
+		break;
+	}
+
+		/** Encrypted disc read **/
+	case IOCTL_DI_LOW_READ: {
+		try_read_patch(buffer->inbuf, buffer->inlen, buffer->iobuf, buffer->iolen);
 
 		break;
 	}
@@ -752,6 +800,38 @@ s32 DI_EmulateIoctl(ioctl *buffer, s32 fd)
 		break;
 	}
 
+	case IOCTL_DI_ADD_FILE: {
+		char* filename = (char*)buffer->inbuf;
+		u32 length = buffer->inlen;
+
+
+		struct file_desc file;
+
+		// cluster hacking seems to be "just" an optimization
+		// as stats doesn't include clustering here, we'll just always do filename
+
+		file.filename = DI_Alloc(sizeof(char) * length, 32);
+		memcpy(file.filename, filename, length);
+
+		ret = add_patch(PATCHTYPE_FILE, &file);
+
+		break;
+	}
+
+	case IOCTL_DI_DLC_DIR: {
+		// TODO: EMU DLC DIR
+		// Unused in CTGP Classic so _I_ don't need it,
+		// but if I wanted to make this public, this would need to be implemented.
+		ret = 0;
+		break;
+	}
+
+
+	case IOCTL_DI_CLOSE_PARTITION: {
+		current_partition = 0;
+		// fallthrough
+	}
+
 	default:
 		/* Call IOCTL */
 		ret = DI_HandleIoctl(buffer, fd);
@@ -760,6 +840,25 @@ s32 DI_EmulateIoctl(ioctl *buffer, s32 fd)
 	DI_Printf("DIP: DI_EmulateIoctl: ret = 0x%x\n", ret);
 
 	return ret;
+}
+
+s32 DI_EmulateIoctlv(ipcmessage* message) {
+	int ret;
+	switch (message->ioctlv.command) {
+		case IOCTL_DI_OPEN_PARTITION:
+			current_partition = (u64)((u32*)message->ioctlv.vector[0].data)[1] << 2;
+			ret = DI_HandleIoctlv(message);
+			if (ret < 0 || ret == 2)
+				current_partition = 0;
+			return ret;
+		case IOCTL_DI_ADD_EMU:
+			DI_Printf("IOCTL: AddEmu();\n");
+			if (message->ioctlv.num_in < 3)
+				return -1;
+			return do_emu((const char*)message->ioctlv.vector[0].data, (const char*)message->ioctlv.vector[1].data, (const int*)message->ioctlv.vector[2].data);
+		default:
+			return DI_HandleIoctlv(message);
+	}
 }
 
 /*
@@ -787,4 +886,16 @@ void DI_EmulateInitDrive(void)
 
 	/* Init DIP and FFS after the cIOS has been reloaded */
 	__DI_InitDriveEmulation();
+}
+
+s32 DI_HandleLowRead(u32* inbuf, u32* outbuf, u32 size) {
+		/* Crypted read */
+	if (DI_ChkMode(MODE_CRYPT)) {
+		u32 len    = inbuf[1];
+		u32 offset = inbuf[2];
+
+		/* Do unencrypted read */
+		return __DI_ReadUnencrypted(outbuf, len, offset);
+	} else
+		return DI_HandleCmd(inbuf, outbuf, size);
 }

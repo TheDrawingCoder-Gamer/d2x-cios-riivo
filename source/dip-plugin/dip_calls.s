@@ -47,6 +47,25 @@ DI_HandleIoctl:
 	mov	r10, r1
 	jump	addr_handleIoctl
 
+
+/*
+we replicate the first 12 bytes then jump to that thang!!!
+*/
+
+	.code 16
+	.thumb_func
+
+	.global DI_HandleIoctlv
+DI_HandleIoctlv:
+	push {r4-r7, lr}
+	ldr r2,[r0,#0xc]
+	ldr r3,[r2,#0x4]
+	sub  sp,#0x48
+	add  r4, r0, #0
+	mov r5,#0x1
+
+	jump addr_handleIoctlv
+
 	.code 16
 	.thumb_func
 
@@ -71,3 +90,5 @@ DI_HandleInitDrive:
 	bl	os_check_DI_reset
 	lsls	r0, r0, #0x18
 	jump	addr_handleInitDrive
+
+

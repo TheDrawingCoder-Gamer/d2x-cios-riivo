@@ -42,7 +42,8 @@ OBJS	=	config.o		\
 		plugin.o		\
 		sdhc.o			\
 		start.o			\
-		wbfs.o
+		wbfs.o          \
+		riiv_patches.o
 
 
 $(TARGET).elf: $(OBJS) $(LIBS)

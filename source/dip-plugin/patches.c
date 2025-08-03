@@ -27,6 +27,7 @@
 typedef struct {
 	u32 init;
 	u32 ioctl;
+	u32 ioctlv;
 	u32 cmd;
 	u32 readHash;
 	u32 alloc;
@@ -38,6 +39,7 @@ typedef struct {
 /* Addresses */
 u32 addr_handleInitDrive = 0;
 u32 addr_handleIoctl     = 0;
+u32 addr_handleIoctlv    = 0;
 u32 addr_handleCmd       = 0;
 u8 *dip_readctrl         = 0;
 
@@ -57,6 +59,10 @@ static void __Patch_DipModule(dipAddrInfo *aInfo)
 	/* Patch IOCTL handler */
 	DCWrite32(aInfo->ioctl,     0x4B004718);
 	DCWrite32(aInfo->ioctl + 4, (u32)DI_EmulateIoctl);
+
+	/* Patch IOCTLV handler */
+	DCWrite32(aInfo->ioctlv,    0x4B004718);
+	DCWrite32(aInfo->ioctlv,    (u32)DI_EmulateIoctlv);
 		
 	/* Patch command handler */
 	DCWrite32(aInfo->cmd,     0x4B004718);
@@ -65,6 +71,7 @@ static void __Patch_DipModule(dipAddrInfo *aInfo)
 	/* Set addresses */
 	addr_handleInitDrive = (aInfo->init  +  8) + 1;
 	addr_handleIoctl     = (aInfo->ioctl + 12) + 1;
+	addr_handleIoctlv    = (aInfo->ioctlv + 12) + 1;
 	addr_handleCmd       = (aInfo->cmd   + 12) + 1;
 	dip_readctrl         = (u8 *) aInfo->readCtrl;
 
@@ -83,6 +90,7 @@ s32 Patch_DipModule(void)
 		static dipAddrInfo aInfo = {
 			0x20200074,	// init
 			0x20200400,	// ioctl
+			0x20200284, // ioctlv
 			0x20200EF8,	// cmd
 			0x20202A70,	// readHash
 			0x2020096C,	// alloc
@@ -99,6 +107,7 @@ s32 Patch_DipModule(void)
 		static dipAddrInfo aInfo = {
 			0x20200068,	// init
 			0x202003B8,	// ioctl
+			0x20200254, // ioctlv
 			0x20200D2C,	// cmd
 			0x20202874,	// readHash
 			0x202008C4,	// alloc
@@ -115,6 +124,7 @@ s32 Patch_DipModule(void)
 		static dipAddrInfo aInfo = {
 			0x20200068,	// init
 			0x202003B8,	// ioctl
+			0x20200254, // ioctlv
 			0x20200D2C,	// cmd
 			0x20202888,	// readHash
 			0x202008C4,	// alloc
@@ -133,6 +143,7 @@ s32 Patch_DipModule(void)
 		static dipAddrInfo aInfo = {
 			0x20200074,	// aInit
 			0x20200400,	// aIoctl
+			0x20200284, // ioctlv
 			0x20200EF8,	// aCmd
 			0x20202944,	// aReadHash
 			0x2020096C,	// aAlloc
@@ -149,6 +160,7 @@ s32 Patch_DipModule(void)
 		static dipAddrInfo aInfo = {
 			0x20200074,	// aInit
 			0x20200400,	// aIoctl
+			0x20200284, // ioctlv
 			0x20200EF8,	// aCmd
 			0x20202958,	// aReadHash
 			0x2020096C,	// aAlloc

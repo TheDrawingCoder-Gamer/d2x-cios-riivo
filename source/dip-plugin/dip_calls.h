@@ -37,6 +37,7 @@ extern void  (*DI_Free)(void *ptr);
 
 /* DIP handlers */
 extern s32 DI_HandleIoctl(void *buffer, u32 fd);
+extern s32 DI_HandleIoctlv(void *message);
 extern s32 DI_HandleCmd(void *inbuf, const void *outbuf, u32 size);
 extern s32 DI_HandleInitDrive(void); 
 
