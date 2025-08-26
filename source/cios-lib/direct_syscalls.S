@@ -22,69 +22,51 @@
 	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
-	.text
 
+/*
+ * Macros
+ */
+.macro direct_syscall num name
 	.align 4
 	.code 32
-
-/* Direct syscalls */
-	.global DCInvalidateRange
-DCInvalidateRange:
-	mcr	p15, 0, r0, c7, c6, 1
-	add	r0, #0x20
-	subs	r1, #1
-	bne	DCInvalidateRange
-	bx	lr
-
-	.global DCFlushRange
-DCFlushRange:
-	mcr	p15, 0, r0, c7, c10, 1
-	add	r0, #0x20
-	subs	r1, #1
-	bne	DCFlushRange
-	bx	lr
-
-	.global ICInvalidate
-ICInvalidate:
-	mov	r0, #0
-	mcr	p15, 0, r0, c7, c5, 0
-	bx	lr
+	.global \name
+	.type \name, %function
+\name:
+	mov	r11, #(\num)
+	b	invoke_direct_syscall
+.endm
 
 
-/* MLoad syscalls */
-	.global Swi_MLoad
-Swi_MLoad:
-	svc	0xcc
-	bx	lr
+#define syscall_base     ios
 
 
-/* ARM permissions */
-	.global Perms_Read
-Perms_Read:
-	mrc	p15, 0, r0, c3, c0
-	bx	lr
+	.text
 
-	.global Perms_Write
-Perms_Write:
-	mcr	p15, 0, r0, c3, c0
-	bx	lr
+/*
+ * Direct syscall invocation
+ *
+ * NOTE:
+ * Input register r11 specifies the syscall number to jump to.
+ */
+	.align 4
+	.code 32
+	.type invoke_direct_syscall, %function
 
-
-/* MEM2 routines */
-	.global MEM2_Prot
-MEM2_Prot:
-	ldr	r1, =0xD8B420A
-	strh	r0, [r1]
-	bx	lr
-
-
-/* Tools */
-	.global VirtToPhys
-VirtToPhys:
-	and	r0, #0x7fffffff
-	bx	lr
-
-	.global PhysToVirt
-PhysToVirt:
-	orr	r0, #0x80000000
-	bx	lr
+invoke_direct_syscall:
+	ldr	r12, =syscall_base
+	ldr	r12, [r12]
+	nop
+	ldr	r12, [r12, r11, lsl#2]
+	nop
+	bx	r12
+	
+/*
+ * Direct syscalls 
+ *
+ * NOTE:
+ * Direct syscalls are required when you have to call
+ * a syscall from inside a syscall.
+ */
+	direct_syscall 0x03, direct_os_get_thread_id
+	direct_syscall 0x3f, direct_os_sync_before_read
+	direct_syscall 0x40, direct_os_sync_after_write

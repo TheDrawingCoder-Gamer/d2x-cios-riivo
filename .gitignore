@@ -6,3 +6,6 @@
 *.exe
 build/
 /stripios
+.zig-cache
+zig-out
+zig-cache

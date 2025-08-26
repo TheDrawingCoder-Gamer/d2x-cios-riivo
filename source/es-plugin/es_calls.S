@@ -1,7 +1,7 @@
 /*
- * DIP plugin for Custom IOS.
+ * ES plugin for Custom IOS.
  *
- * Copyright (C) 2008-2010 Waninkoko, WiiGator.
+ * Copyright (C) 2010 Waninkoko.
  * Copyright (C) 2011 davebaol.
  *
  * This program is free software: you can redistribute it and/or modify
@@ -31,43 +31,31 @@
 
 	.align 4
 
+
 /*
- * DIP handlers
+ * ES handlers
  */
 	.code 16
 	.thumb_func
 
-	.global DI_HandleIoctl
-DI_HandleIoctl:
-	push	{r4-r7, lr}
-	mov	r7, r10
-	mov	r6, r8
-	push	{r6, r7}
-	ldr	r5, [r0]
-	mov	r10, r1
-	jump	addr_handleIoctl
+	.global ES_HandleOpen
+ES_HandleOpen:
+	push {r4-r6, lr}
+	movs r6, r0
+	adds r6, #0xC
+	ldr  r0, [r0, #0xC]
+
+	jump addrOpen
+
 
 	.code 16
 	.thumb_func
 
-	.global DI_HandleCmd
-DI_HandleCmd:
-	push	{r4-r7, lr}
-	mov	r7, r11
-	mov	r6, r10
-	mov	r5, r9
-	mov	r4, r8
-	push	{r4-r7}
-	jump	addr_handleCmd
+	.global ES_HandleIoctlv
+ES_HandleIoctlv:
+	push {r4-r6, lr}
+	sub  sp, sp, #0x20
+	ldr  r5, [r0, #8]
+	adds  r1, r0, #0
 
-
-/*
- * DVD driver initializer (2nd stage)
- */
-	.code 32
-	.global DI_HandleInitDrive
-DI_HandleInitDrive:
-	push	{r4, lr}
-	bl	os_check_DI_reset
-	lsls	r0, r0, #0x18
-	jump	addr_handleInitDrive
+	jump addrIoctlv

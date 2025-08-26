@@ -34,7 +34,7 @@
  * Macros
  */
 .macro fs_call func cmd
-	add	r0, r4, #0
+	adds	r0, r4, #0
 	push	{r1-r7}
 	push	{r0}
 	mov	r1, sp
@@ -104,7 +104,7 @@ fs_ioctlv:
 
 fs_exit:
 	pop	{r1-r7}
-	add	r1, r0, #0
+	adds	r1, r0, #0
 	ldr	r0, =addrReentry
 	ldr	r0, [r0]
 	mov	pc, r0

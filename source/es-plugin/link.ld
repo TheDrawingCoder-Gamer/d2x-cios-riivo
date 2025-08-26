@@ -4,7 +4,7 @@ ENTRY(_start)
  
 /* Sections area */ 
 MEMORY {
-	ios_info_table	: ORIGIN = 0x0, LENGTH = 0x4000
+	table	: ORIGIN = 0x0, LENGTH = 0x4000
 	exe(rwx)	: ORIGIN = 0x13849000, LENGTH = 0x2000
 	ram(rwx)	: ORIGIN = 0x1384b000, LENGTH = 0x4000
 }
@@ -17,117 +17,48 @@ __ios_info_table_start		= 0x0;
 
  
 SECTIONS {
-	.debug_aranges 0 : {
-		*(.debug_aranges)
-	}
-	.debug_pubnames 0 : {
-		*(.debug_pubnames)
-	}
-	.debug_info 0 : {
-		*(.debug_info)
-	}
-	.debug_abbrev 0 : {
-		*(.debug_abbrev)
-	}
-	.debug_line 0 : {
-		*(.debug_line)
-	} 
-	.debug_frame 0 : {
-		*(.debug_frame)
-	}
-	.debug_str 0 : {
-		*(.debug_str)
-	}
-	.debug_loc 0 : {
-		*(.debug_loc)
-	}
-	.debug_macinfo 0 : {
-		*(.debug_macinfo)
-	}
-	.note.arm.ident 0 : {
-		KEEP (*(.note.arm.ident))
-	}
-
-	.ios_info_table __ios_info_table_start :  {
-		. = .;
+	.ios_info_table :  {
 		KEEP (*(.ios_info_table))
-	} > ios_info_table
+	} > table
 
-	.init __exe_start_virt__ : AT (__exe_start_phys__) {
-		. = .;
-		KEEP (*(.init))
+	.init : AT (__exe_start_phys__) {
+		*(.init)
+		. = ALIGN(4);
 	} > exe
 
-	.text ALIGN (0x4) : { 
+	.text : { 
 		*(.text*) 
 		*(.gnu.warning) 
 		*(.gnu.linkonce.t.*) 
 		*(.init) 
 		*(.glue_7) 
 		*(.glue_7t)
+		. = ALIGN(4);
 	} > exe
 
-	.data __ram_start_virt__ : AT (__ram_start_phys__) {
-		KEEP (*(.ios_data))
+	.data : AT (__ram_start_phys__) {
 		*(.data*)
-		*(.data1)
+		*(.data.*)
 		*(.gnu.linkonce.d.*)
-		. = ALIGN (4);
-		__CTOR_LIST__ = ABSOLUTE (.);
-		KEEP (*(SORT (.ctors*)))
-		__CTOR_END__ = ABSOLUTE (.);
-		__DTOR_LIST__ = ABSOLUTE (.);
-		KEEP (*(SORT (.dtors*)))
-		__DTOR_END__ = ABSOLUTE (.);
-		*(.dynamic)
-		*(.sdata*)
-		*(.gnu.linkonce.s.*)
-		. = ALIGN (4);
-		*(.2ram.*)
-	} > ram 
-
-	.fini : {
-		. = .;
-		*(.fini)
+		. = ALIGN(4);
 	} > ram
 
-	.rodata ALIGN (0x4) : { 
-		. = .; 
-		*(.rodata*) 
+	.rodata : { 
+		*(.rodata)
+		*all.rodata*(*)
+		*(.roda)
+		*(.rodata.*) 
 		*(.gnu.linkonce.r.*)
+		. = ALIGN(4);
 	} > ram
 
-	.rodata1 ALIGN (0x4) : {
-		. = .;
-		*(.rodata1)
-	} > ram
-
-	.fixup ALIGN (0x4) : {
-		. = .;
-		*(.fixup)
-	} > ram
-
-	.gcc_except_table ALIGN (0x4) : {
-		. = .;
-		*(.gcc_except_table)
-	} > ram
-
-	.got ALIGN (0x4) : {
-		*(.got.plt)
-		*(.got)
-	} > ram
-
-	.bss ALIGN (0x4) : {
-		*(.scommon)
+	.bss : {
 		*(.dynsbss)
-		*(.sbss*)
 		*(.gnu.linkonce.sb.*)
-		*(.dynbss)
 		*(.bss*)
-		*(.gnu.linkonce.b.*)
 		*(COMMON)
-		KEEP (*(.ios_bss))
+		KEEP(*(.ios_bss))
+		. = ALIGN(4);
 	} > ram
-
-	. = ALIGN(4);
 }
+

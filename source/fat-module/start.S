@@ -1,10 +1,9 @@
 /*   
-	Custom IOS Library
+	Custom IOS Module (FAT)
 
 	Copyright (C) 2008 neimod.
 	Copyright (C) 2009 WiiGator.
 	Copyright (C) 2009 Waninkoko.
-	Copyright (C) 2010 Hermes.
 	Copyright (C) 2011 davebaol.
 
 	This program is free software; you can redistribute it and/or modify
@@ -22,49 +21,55 @@
 	Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA  02110-1301  USA
 */
 
+	.section ".init"
+	.arm
+
+	.EQU	ios_thread_arg,		4
+	.EQU	ios_thread_priority,	0x62
+	.EQU	ios_thread_stacksize,	0x3000
+
+
+	.global _start
+_start:
+	mov	r0, #0		@ int argc
+	mov	r1, #0		@ char *argv[]
+	ldr	r3, =main
+	bx	r3
+
+
 
 /*
- * Macros
+ * IOS bss
  */
-.macro direct_syscall num name
-	.align 4
-	.code 32
-	.global \name
-\name:
-	mov	r11, #(\num)
-	b	invoke_direct_syscall
-.endm
+	.section ".ios_bss", "a", %nobits
 
+	.space	ios_thread_stacksize
+	.global ios_thread_stack	/* stack decrements from high address.. */
+ios_thread_stack:
 
-#define syscall_base     ios
-
-
-	.text
 
 /*
- * Direct syscall invocation
- *
- * NOTE:
- * Input register r11 specifies the syscall number to jump to.
+ * IOS info table
  */
-	.align 4
-	.code 32
+	.section ".ios_info_table", "ax", %progbits
 
-invoke_direct_syscall:
-	ldr	r12, =syscall_base
-	ldr	r12, [r12]
-	nop
-	ldr	r12, [r12, r11, lsl#2]
-	nop
-	bx	r12
-	
-/*
- * Direct syscalls 
- *
- * NOTE:
- * Direct syscalls are required when you have to call
- * a syscall from inside a syscall.
- */
-	direct_syscall 0x03, direct_os_get_thread_id
-	direct_syscall 0x3f, direct_os_sync_before_read
-	direct_syscall 0x40, direct_os_sync_after_write
+	.global ios_info_table
+ios_info_table:
+	.long	0x0
+	.long	0x28			@ numentries * 0x28
+	.long	0x6
+
+	.long	0xB
+	.long	ios_thread_arg		@ passed to thread entry func, maybe module id
+
+	.long	0x9
+	.long	_start
+
+	.long	0x7D
+	.long	ios_thread_priority
+
+	.long	0x7E
+	.long	ios_thread_stacksize
+
+	.long	0x7F
+	.long	ios_thread_stack
