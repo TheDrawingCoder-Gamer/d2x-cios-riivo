@@ -46,6 +46,8 @@ _start:
 // So the value of the label IRQ9 must be 0x136D0010,
 // i.e. offset 16 from the start address of the module.  
 
+.syntax unified
+
 	.code 16
 	.thumb_func
 

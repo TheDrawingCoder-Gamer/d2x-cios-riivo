@@ -18,6 +18,10 @@
  * along with this program. If not, see <http://www.gnu.org/licenses/>.
  */
 
+/*
+* Force GCC to use correct syntax (adds instead of add)
+*/
+.syntax unified
 
 /*
  * Macros

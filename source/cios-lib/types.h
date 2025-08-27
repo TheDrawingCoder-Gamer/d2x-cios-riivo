@@ -46,11 +46,16 @@ typedef volatile unsigned int	vu32;
 
 typedef uint32_t		sec_t;
 
+#if !__llvm__
 typedef int			bool;
 
 /* Boolean constants */
+
 #define true			1
 #define false			0
+#else
+#include <stdbool.h>
+#endif
 
 /* Attributes */
 #ifndef ATTRIBUTE_ALIGN

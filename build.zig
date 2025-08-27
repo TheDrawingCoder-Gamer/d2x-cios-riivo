@@ -9,10 +9,10 @@ const BuildInput = struct {
 const release_install_dir: std.Build.InstallDir = .{ .custom = "release" };
 
 pub fn build(b: *std.Build) !void {
-    const devkitarm = b.option([]const u8, "devkitarm", "devkitarm location") orelse "/opt/devkitARM";
+    const devkitarm = b.option([]const u8, "devkitarm", "devkitarm location") orelse "/opt/devkitpro/devkitARM";
     const major_version: u32 = b.option(u32, "major_version", "for release, the major version") orelse 999;
     const minor_version = b.option([]const u8, "minor_version", "for release, the minor version") orelse "unknown";
-    const gcc_arm_sysroot = b.pathJoin(&.{ devkitarm, "arm-eabi" });
+    const gcc_arm_sysroot = b.pathJoin(&.{ devkitarm, "arm-none-eabi" });
 
     if (major_version > 999) {
         @panic("Error: major version can't be more than 999");
@@ -26,6 +26,7 @@ pub fn build(b: *std.Build) !void {
         .cpu_features = "arm926ej_s",
     });
     const target = b.resolveTargetQuery(query);
+    const native_target = b.resolveTargetQuery(.{});
 
     const input: BuildInput = .{
         .devkitarm = devkitarm,
@@ -56,6 +57,39 @@ pub fn build(b: *std.Build) !void {
     ffs.exec(&configure_info);
     mload.exec(&configure_info);
     usb.exec(&configure_info);
+
+    const release_subst = b.addExecutable(.{
+        .name = "release-subst",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("release-subst/main.zig"),
+            .target = native_target,
+        }),
+    });
+
+    replaceVars(b, "ciosmaps.xml", major_version, minor_version, release_step, release_subst);
+    replaceVars(b, "ciosmaps-vWii.xml", major_version, minor_version, release_step, release_subst);
+    replaceVars(b, "ReadMe.txt", major_version, minor_version, release_step, release_subst);
+
+    const copy_changelog = b.addInstallFileWithDir(b.path("data/Changelog.txt"), release_install_dir, "Changelog.txt");
+
+    release_step.dependOn(&copy_changelog.step);
+}
+
+fn replaceVars(b: *std.Build, filename: []const u8, major: u32, minor: []const u8, release_step: *std.Build.Step, release_subst: *std.Build.Step.Compile) void {
+    const file = b.path(b.pathJoin(&.{ "data", filename }));
+    const run_step = b.addRunArtifact(release_subst);
+    run_step.addFileArg(file);
+    const output = run_step.addOutputFileArg(filename);
+    run_step.addArg(b.fmt("{d}", .{major}));
+    run_step.addArg(minor);
+
+    const install_step = b.addInstallFileWithDir(
+        output,
+        release_install_dir,
+        filename,
+    );
+
+    release_step.dependOn(&install_step.step);
 }
 
 fn setup_cios(b: *std.Build, input: *const BuildInput) !*std.Build.Step.Compile {

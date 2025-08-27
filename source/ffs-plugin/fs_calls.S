@@ -31,6 +31,10 @@
 #define FS_CMD_IOCTLV 7
 
 /*
+* Force GCC to use the new syntax (adds instead of add)
+*/
+.syntax unified
+/*
  * Macros
  */
 .macro fs_call func cmd

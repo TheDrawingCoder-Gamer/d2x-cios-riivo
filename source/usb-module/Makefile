@@ -44,7 +44,7 @@ $(TARGET).elf: $(OBJS) $(LIBS)
 	@$(LD) $(LDFLAGS) $(OBJS) $(LIBS) -lgcc -o $@.orig
 	@$(STRIP) $@.orig $@
 
-%.o: %.s
+%.o: %.S
 	@echo -e " CC\t$@"
 	@$(CC) $(CFLAGS) -D_LANGUAGE_ASSEMBLY -c -x assembler-with-cpp -o $@ $<
 

@@ -10,7 +10,7 @@ AR	=	$(PREFIX)ar
 
 # Flags
 ARCH	=	-mcpu=arm926ej-s -mthumb -mthumb-interwork -mbig-endian
-CFLAGS	=	$(ARCH) -I. -ffreestanding -fno-builtin -ffunction-sections -fomit-frame-pointer -Os -Wall -Wstrict-prototypes
+CFLAGS	=	$(ARCH) -I. -I../usb-lib -ffreestanding -fno-builtin -ffunction-sections -fomit-frame-pointer -Os -Wall -Wstrict-prototypes
 ARFLAGS	=	rcs
 
 # Libraries
@@ -37,7 +37,7 @@ OBJS	=	direct_syscalls.o	\
 		syscalls_dbg.o	\
 		timer.o			\
 		tools.o			\
-		usbstorage.o	\
+		../usb-lib/usbstorage.o	\
 		vsprintf.o
 
 OBJS2	=	libwbfs/libwbfs.o	\
@@ -49,7 +49,7 @@ $(TARGET).a: $(OBJS) $(OBJS2)
 	@echo -e " AR\t$@"
 	@$(AR) $(ARFLAGS) $@ $(OBJS) $(OBJS2)
 
-%.o: %.s
+%.o: %.S
 	@echo -e " CC\t$@"
 	@$(CC) $(CFLAGS) -D_LANGUAGE_ASSEMBLY -c -x assembler-with-cpp -o $@ $<
 

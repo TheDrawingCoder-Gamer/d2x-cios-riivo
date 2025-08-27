@@ -25,8 +25,13 @@ static inline u32 Get32(u32 addr, u32 bit)
 
 	__asm__ volatile(
 		"ldr\t%0, [%1]\n"
+#if !__llvm__
+		"and\t%0, %2\n"
+		"lsr\t%0, %3\n"
+#else
 		"ands\t%0, %2\n"
 		"lsrs\t%0, %3\n"
+#endif
 		: "=&l"(ret)
 		: "l"(addr), "l"(val), "l"(bit)
 	);
@@ -41,7 +46,11 @@ static inline u32 Set32(u32 addr, u32 bit)
 
 	__asm__ volatile(
 		"ldr\t%0, [%1]\n"
+#if !__llvm__
+		"orr\t%0, %2\n"
+#else
 		"orrs\t%0, %2\n"
+#endif
 		"str\t%0, [%1]\n"
 		: "=&l"(ret)
 		: "l"(addr), "l"(val)
@@ -57,7 +66,11 @@ static inline u32 Clear32(u32 addr, u32 bit)
 
 	__asm__ volatile(
 		"ldr\t%0, [%1]\n"
+		#if !__llvm__
+		"bic\t%0, %2\n"
+		#else
 		"bics\t%0, %2\n"
+		#endif
 		"str\t%0, [%1]\n"
 		: "=&l"(ret)
 		: "l"(addr), "l"(val)
